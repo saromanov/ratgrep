@@ -50,10 +50,12 @@ pub struct GitRule {
     pub anchored: bool,
 }
 
+#[inline(always)]
 fn fold(c: char) -> char {
     c.to_ascii_lowercase()
 }
 
+#[inline(always)]
 fn eq_char(a: char, b: char, ci: bool) -> bool {
     if ci {
         fold(a) == fold(b)
@@ -62,6 +64,7 @@ fn eq_char(a: char, b: char, ci: bool) -> bool {
     }
 }
 
+#[inline(always)]
 fn fold_byte(b: u8) -> u8 {
     if b >= b'A' && b <= b'Z' {
         b + 32
@@ -70,6 +73,7 @@ fn fold_byte(b: u8) -> u8 {
     }
 }
 
+#[inline(always)]
 fn eq_byte(a: u8, b: u8, ci: bool) -> bool {
     if ci {
         fold_byte(a) == fold_byte(b)
@@ -366,6 +370,7 @@ pub fn compile_glob(pattern: &str) -> CompiledGlob {
     CompiledGlob { alts, ascii }
 }
 
+#[inline(always)]
 fn class_matches(neg: bool, items: &[(char, char)], c: char, ci: bool) -> bool {
     let fc = if ci { fold(c) } else { c };
     let mut hit = false;
@@ -387,6 +392,7 @@ fn class_matches(neg: bool, items: &[(char, char)], c: char, ci: bool) -> bool {
     }
 }
 
+#[inline(always)]
 fn class_matches_bytes(neg: bool, items: &[(char, char)], c: u8, ci: bool) -> bool {
     let fc = if ci { fold_byte(c) } else { c };
     let mut hit = false;
@@ -408,13 +414,14 @@ fn class_matches_bytes(neg: bool, items: &[(char, char)], c: u8, ci: bool) -> bo
     }
 }
 
+#[inline(always)]
 fn bytes_eq(a: &[u8], b: &[u8], ci: bool) -> bool {
     if a.len() != b.len() {
         return false;
     }
     let mut i = 0;
     while i < a.len() {
-        if !eq_byte(a[i], b[i], ci) {
+        if !eq_byte(unsafe { *a.get_unchecked(i) }, unsafe { *b.get_unchecked(i) }, ci) {
             return false;
         }
         i += 1;
@@ -422,6 +429,7 @@ fn bytes_eq(a: &[u8], b: &[u8], ci: bool) -> bool {
     true
 }
 
+#[inline(always)]
 fn fast_suffix(suffix: &[u8], text: &[u8], ci: bool) -> bool {
     if text.len() < suffix.len() {
         return false;
@@ -440,6 +448,7 @@ fn fast_suffix(suffix: &[u8], text: &[u8], ci: bool) -> bool {
     true
 }
 
+#[inline(always)]
 fn fast_prefix(prefix: &[u8], text: &[u8], ci: bool) -> bool {
     if text.len() < prefix.len() {
         return false;
@@ -457,6 +466,7 @@ fn fast_prefix(prefix: &[u8], text: &[u8], ci: bool) -> bool {
     true
 }
 
+#[inline(always)]
 fn fast_contains(mid: &[u8], text: &[u8], ci: bool) -> bool {
     let m = mid.len();
     let n = text.len();
@@ -495,6 +505,7 @@ fn fast_contains(mid: &[u8], text: &[u8], ci: bool) -> bool {
     false
 }
 
+#[inline]
 fn fast_matches(fast: &Fast, text: &[u8], ci: bool) -> bool {
     match fast {
         Fast::None => false,
@@ -577,6 +588,7 @@ fn match_bytes_at(tokens: &[Token], mut pi: usize, text: &[u8], mut ti: usize, c
     ti == n
 }
 
+#[inline]
 fn matches_tokens_chars(tokens: &[Token], text: &[char], ci: bool) -> bool {
     let p = tokens.len();
     let n = text.len();

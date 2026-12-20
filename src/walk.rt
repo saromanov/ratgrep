@@ -296,10 +296,11 @@ fn make_entry_fast(pattern: &str) -> EntryFast {
     EntryFast::General
 }
 
+#[inline(always)]
 fn no_slash(bytes: &[u8]) -> bool {
     let mut i = 0;
     while i < bytes.len() {
-        if bytes[i] == b'/' {
+        if unsafe { *bytes.get_unchecked(i) } == b'/' {
             return false;
         }
         i += 1;
@@ -434,6 +435,7 @@ fn rule_matches_entry(
     }
 }
 
+#[inline(always)]
 fn entry_matches_unanchored(entry: &IgnoreEntry, name: &str, is_dir: bool) -> bool {
     if entry.rule.dir_only && !is_dir {
         return false;
@@ -444,6 +446,7 @@ fn entry_matches_unanchored(entry: &IgnoreEntry, name: &str, is_dir: bool) -> bo
     }
 }
 
+#[inline(always)]
 fn entry_matches_anchored_root(entry: &IgnoreEntry, rel_path: &str, is_dir: bool) -> bool {
     if entry.rule.dir_only && !is_dir {
         return false;
@@ -454,6 +457,7 @@ fn entry_matches_anchored_root(entry: &IgnoreEntry, rel_path: &str, is_dir: bool
     }
 }
 
+#[inline(always)]
 fn query_root_index(
     index: &RuleIndex,
     rules: &[IgnoreEntry],
@@ -648,6 +652,7 @@ fn find_entry_match(
     query_root_index(index, rules, lower, name, rel_path, is_dir)
 }
 
+#[inline]
 fn process_task<F>(
     task: WalkTask,
     queue: &Mutex<Vec<WalkTask>>,

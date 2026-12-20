@@ -19,6 +19,9 @@ project or Anthropic.
 - Multi-threaded block search for large files (`>16MB`) via
   `FileExt::read_at`.
 - Unicode case folding, character classes and scripts.
+- Rattle-specific optimizations: whole-program `-O3` compilation,
+  `#[inline(always)]` on hot helpers, unchecked slice access in bounds-checked
+  hot byte loops, SIMD line counting/NUL search and streaming I/O.
 - Stdin support, binary file detection and handling, context, replacement,
   count/only-matching modes.
 
@@ -30,6 +33,9 @@ project or Anthropic.
 ```bash
 export PATH="$HOME/.rattle/bin:$PATH"
 ```
+
+The sources are written in the Rattle Rust dialect in `.rt` files, with
+`#![dialect(Rust)]` in `src/main.rt`.
 
 Note: the Rattle distribution is unofficial and is not affiliated with or
 endorsed by Anthropic. ratgrep is independent and is not affiliated with
@@ -44,8 +50,10 @@ cd ratgrep
 ```
 
 `build.sh` builds `bin/ratgrep` by running
-`rattle-run --release --build-only --name ratgrep -o bin/ratgrep .` (it also
-adds `${RATTLE_HOME:-$HOME/.rattle}/bin` to `PATH`).
+`rattle build --unproved -O3 --whole-program` (whole-program O3 optimization,
+using the toolchain's prebuilt `.rti` library crates and
+`--library-crates`; it also adds `${RATTLE_HOME:-$HOME/.rattle}/bin` to
+`PATH`).
 
 Install to `~/.local/bin/ratgrep`:
 
@@ -123,21 +131,22 @@ cat file | ratgrep pattern
 
 ## Architecture and files
 
-- `src/main.rs` — entry point, CLI parsing, help and version output.
-- `src/config.rs` — argument parser, pattern combination, `-F`, `-x`,
+- `src/main.rt` — entry point, CLI parsing, help and version output;
+  `#![dialect(Rust)]` selects the Rust dialect for the crate.
+- `src/config.rt` — argument parser, pattern combination, `-F`, `-x`,
   smart-case.
-- `src/regex.rs` — own regex engine: parser, Thompson NFA / PikeVM,
+- `src/regex.rt` — own regex engine: parser, Thompson NFA / PikeVM,
   literal/alternation/required-literal optimizations and prefilters, SIMD
   `u8x64`, fast path `line_fast`; `new_line` — line mode in which character
   classes do not match `\n`.
-- `src/unicode.rs` — UTF-8 handling, categories and scripts, case folding,
+- `src/unicode.rt` — UTF-8 handling, categories and scripts, case folding,
   tables.
-- `src/glob.rs` — glob patterns, gitignore rules, file types.
-- `src/walk.rs` — parallel tree walk with a dynamic directory queue, ignore
+- `src/glob.rt` — glob patterns, gitignore rules, file types.
+- `src/walk.rt` — parallel tree walk with a dynamic directory queue, ignore
   index on `Arc<RuleSet>` and `RuleIndex`, `-t`/`-T`/`-g` filters, hidden
   files and symlinks; `collect_files_with` is a streaming sink with a reused
   scratch buffer.
-- `src/search.rs` — line-oriented search, overlapped walk and search via
+- `src/search.rt` — line-oriented search, overlapped walk and search via
   `PathQueue`/`Condvar`, block-based multi-threaded search of large files
   (`>16MB`) via `FileExt::read_at`, SIMD line counting and NUL search, output
   formatting, binary file messages, stdin reading.

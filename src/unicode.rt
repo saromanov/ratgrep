@@ -1774,7 +1774,7 @@ pub fn decode_utf8(hay: &[u8], pos: usize) -> (u32, usize) {
     if pos >= n {
         return (INVALID, 0);
     }
-    let b0 = hay[pos];
+    let b0 = unsafe { *hay.get_unchecked(pos) };
     if b0 < 0x80 {
         return (b0 as u32, 1);
     }
@@ -1783,7 +1783,7 @@ pub fn decode_utf8(hay: &[u8], pos: usize) -> (u32, usize) {
     }
     if b0 <= 0xDF {
         if pos + 1 < n {
-            let b1 = hay[pos + 1];
+            let b1 = unsafe { *hay.get_unchecked(pos + 1) };
             if b1 >= 0x80 && b1 <= 0xBF {
                 return ((((b0 & 0x1F) as u32) << 6) | ((b1 & 0x3F) as u32), 2);
             }
@@ -1792,8 +1792,8 @@ pub fn decode_utf8(hay: &[u8], pos: usize) -> (u32, usize) {
     }
     if b0 <= 0xEF {
         if pos + 2 < n {
-            let b1 = hay[pos + 1];
-            let b2 = hay[pos + 2];
+            let b1 = unsafe { *hay.get_unchecked(pos + 1) };
+            let b2 = unsafe { *hay.get_unchecked(pos + 2) };
             if b1 >= 0x80 && b1 <= 0xBF && b2 >= 0x80 && b2 <= 0xBF {
                 let cp = (((b0 & 0x0F) as u32) << 12)
                     | (((b1 & 0x3F) as u32) << 6)
@@ -1807,9 +1807,9 @@ pub fn decode_utf8(hay: &[u8], pos: usize) -> (u32, usize) {
     }
     if b0 <= 0xF4 {
         if pos + 3 < n {
-            let b1 = hay[pos + 1];
-            let b2 = hay[pos + 2];
-            let b3 = hay[pos + 3];
+            let b1 = unsafe { *hay.get_unchecked(pos + 1) };
+            let b2 = unsafe { *hay.get_unchecked(pos + 2) };
+            let b3 = unsafe { *hay.get_unchecked(pos + 3) };
             if b1 >= 0x80 && b1 <= 0xBF && b2 >= 0x80 && b2 <= 0xBF && b3 >= 0x80 && b3 <= 0xBF {
                 let cp = (((b0 & 0x07) as u32) << 18)
                     | (((b1 & 0x3F) as u32) << 12)
@@ -1830,14 +1830,14 @@ pub fn decode_prev(hay: &[u8], pos: usize) -> (u32, usize) {
     if pos == 0 {
         return (INVALID, 0);
     }
-    let last = hay[pos - 1];
+    let last = unsafe { *hay.get_unchecked(pos - 1) };
     if last < 0x80 {
         return (last as u32, 1);
     }
     let mut j = pos - 1;
     let mut steps = 0usize;
     while j > 0 && steps < 3 {
-        let b = hay[j];
+        let b = unsafe { *hay.get_unchecked(j) };
         if b >= 0x80 && b <= 0xBF && b < 0xC0 {
             j -= 1;
             steps += 1;

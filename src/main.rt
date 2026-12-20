@@ -1,3 +1,4 @@
+#![dialect(Rust)]
 mod config;
 mod glob;
 mod regex;

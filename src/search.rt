@@ -60,6 +60,7 @@ fn write_stdout(bytes: &[u8]) {
     let _ = lock.write_all(bytes);
 }
 
+#[inline(always)]
 fn append_usize(out: &mut Vec<u8>, mut n: usize) {
     if n == 0 {
         out.push(b'0');
@@ -117,6 +118,7 @@ fn push_count(out: &mut Vec<u8>, path: &str, with_filename: bool, count: usize) 
     out.push(b'\n');
 }
 
+#[inline(always)]
 fn push_prefix(out: &mut Vec<u8>, cfg: &Config, with_filename: bool, path: &str, lineno: usize, sep: u8) {
     if with_filename {
         out.extend_from_slice(path.as_bytes());
@@ -128,6 +130,7 @@ fn push_prefix(out: &mut Vec<u8>, cfg: &Config, with_filename: bool, path: &str,
     }
 }
 
+#[inline(always)]
 fn count_newlines(data: &[u8]) -> usize {
     let needle = u8x64::splat(b'\n');
     let len = data.len();
@@ -140,7 +143,7 @@ fn count_newlines(data: &[u8]) -> usize {
         i += 64;
     }
     while i < len {
-        if data[i] == b'\n' {
+        if unsafe { *data.get_unchecked(i) } == b'\n' {
             count += 1;
         }
         i += 1;
@@ -161,7 +164,7 @@ fn first_nul(data: &[u8]) -> Option<usize> {
         i += 64;
     }
     while i < n {
-        if data[i] == 0 {
+        if unsafe { *data.get_unchecked(i) } == 0 {
             return Some(i);
         }
         i += 1;
@@ -180,6 +183,7 @@ fn alloc_uninit(len: usize) -> Vec<u8> {
     v
 }
 
+#[inline(always)]
 fn find_spans(re: &Regex, line: &[u8], spans: &mut Vec<(usize, usize)>) {
     spans.clear();
     let len = line.len();
@@ -334,7 +338,7 @@ fn search_buffer_context(
     let mut line_start = 0usize;
     while line_start < data.len() {
         let mut line_end = line_start;
-        while line_end < data.len() && data[line_end] != b'\n' {
+        while line_end < data.len() && unsafe { *data.get_unchecked(line_end) } != b'\n' {
             line_end += 1;
         }
         lines.push((line_start, line_end));
@@ -437,14 +441,14 @@ fn search_buffer_fast(
             break;
         }
         let mut line_start = m.start;
-        while line_start > 0 && data[line_start - 1] != b'\n' {
+        while line_start > 0 && unsafe { *data.get_unchecked(line_start - 1) } != b'\n' {
             line_start -= 1;
         }
         if cfg.line_number && line_start > scan_pos {
             line_index += count_newlines(&data[scan_pos..line_start]);
         }
         let mut line_end = m.start;
-        while line_end < len && data[line_end] != b'\n' {
+        while line_end < len && unsafe { *data.get_unchecked(line_end) } != b'\n' {
             line_end += 1;
         }
         if line_end < m.end {
@@ -551,7 +555,7 @@ fn search_buffer(
     let mut lineno = 0usize;
     while line_start < data.len() {
         let mut line_end = line_start;
-        while line_end < data.len() && data[line_end] != b'\n' {
+        while line_end < data.len() && unsafe { *data.get_unchecked(line_end) } != b'\n' {
             line_end += 1;
         }
         let line = &data[line_start..line_end];
@@ -652,7 +656,7 @@ fn search_binary_buffer(
         let mut line_start = 0usize;
         while line_start < len {
             let mut line_end = line_start;
-            while line_end < len && data[line_end] != b'\n' {
+            while line_end < len && unsafe { *data.get_unchecked(line_end) } != b'\n' {
                 line_end += 1;
             }
             let line = &data[line_start..line_end];
@@ -668,7 +672,7 @@ fn search_binary_buffer(
         let mut line_start = 0usize;
         while line_start < len {
             let mut line_end = line_start;
-            while line_end < len && data[line_end] != b'\n' {
+            while line_end < len && unsafe { *data.get_unchecked(line_end) } != b'\n' {
                 line_end += 1;
             }
             let line = &data[line_start..line_end];
@@ -695,7 +699,7 @@ fn align_boundary(file: &File, start_pos: u64, file_len: u64, buf: &mut [u8]) ->
             Ok(n) => {
                 let mut i = 0usize;
                 while i < n {
-                    if buf[i] == b'\n' {
+                    if unsafe { *buf.get_unchecked(i) } == b'\n' {
                         return pos + (i as u64) + 1;
                     }
                     i += 1;
@@ -788,7 +792,7 @@ fn search_block(
                 break;
             }
             let mut line_start = m.start;
-            while line_start > 0 && data[line_start - 1] != b'\n' {
+            while line_start > 0 && unsafe { *data.get_unchecked(line_start - 1) } != b'\n' {
                 line_start -= 1;
             }
             if line_start < scan_pos {
@@ -848,7 +852,7 @@ fn search_block(
             if scan_pos < len {
                 lc += count_newlines(&data[scan_pos..]);
             }
-            if len > 0 && data[len - 1] != b'\n' {
+            if len > 0 && unsafe { *data.get_unchecked(len - 1) } != b'\n' {
                 lc += 1;
             }
             res.line_count = lc;
@@ -1221,6 +1225,7 @@ fn search_large_file(
     }
 }
 
+#[inline(always)]
 fn read_file_reusable(file: &mut File, scratch: &mut Vec<u8>) -> Result<bool, String> {
     scratch.clear();
     if scratch.capacity() < ALIGN_CHUNK * 16 {
@@ -1273,6 +1278,7 @@ fn read_file_reusable(file: &mut File, scratch: &mut Vec<u8>) -> Result<bool, St
     }
 }
 
+#[inline]
 fn search_file_path_buf(
     path: &str,
     with_filename: bool,

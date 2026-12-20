@@ -2301,6 +2301,7 @@ fn rarity_index(lit: &[u8]) -> usize {
     best
 }
 
+#[inline(always)]
 fn find_high_byte(hay: &[u8], from: usize) -> Option<usize> {
     let n = hay.len();
     let mut i = from;
@@ -2317,7 +2318,7 @@ fn find_high_byte(hay: &[u8], from: usize) -> Option<usize> {
         i += 64;
     }
     while i < n {
-        if hay[i] >= 0x80 {
+        if unsafe { *hay.get_unchecked(i) } >= 0x80 {
             return Some(i);
         }
         i += 1;
@@ -2325,6 +2326,7 @@ fn find_high_byte(hay: &[u8], from: usize) -> Option<usize> {
     None
 }
 
+#[inline(always)]
 fn memchr_byte(hay: &[u8], from: usize, b: u8) -> Option<usize> {
     let n = hay.len();
     let mut i = from;
@@ -2341,7 +2343,7 @@ fn memchr_byte(hay: &[u8], from: usize, b: u8) -> Option<usize> {
         i += 64;
     }
     while i < n {
-        if hay[i] == b {
+        if unsafe { *hay.get_unchecked(i) } == b {
             return Some(i);
         }
         i += 1;
@@ -2349,6 +2351,7 @@ fn memchr_byte(hay: &[u8], from: usize, b: u8) -> Option<usize> {
     None
 }
 
+#[inline(always)]
 fn memchr_ci_letter(hay: &[u8], from: usize, lb: u8) -> Option<usize> {
     let n = hay.len();
     let mut i = from;
@@ -2367,7 +2370,7 @@ fn memchr_ci_letter(hay: &[u8], from: usize, lb: u8) -> Option<usize> {
         i += 64;
     }
     while i < n {
-        if lower_ascii(hay[i]) == lb {
+        if lower_ascii(unsafe { *hay.get_unchecked(i) }) == lb {
             return Some(i);
         }
         i += 1;
@@ -2383,7 +2386,7 @@ fn bytes_eq(hay: &[u8], pos: usize, lit: &[u8]) -> bool {
     }
     let mut i = 0usize;
     while i < n {
-        if hay[pos + i] != lit[i] {
+        if unsafe { *hay.get_unchecked(pos + i) } != unsafe { *lit.get_unchecked(i) } {
             return false;
         }
         i += 1;
@@ -2399,7 +2402,7 @@ fn bytes_ci_eq(hay: &[u8], pos: usize, lower: &[u8]) -> bool {
     }
     let mut i = 0usize;
     while i < n {
-        if lower_ascii(hay[pos + i]) != lower[i] {
+        if lower_ascii(unsafe { *hay.get_unchecked(pos + i) }) != unsafe { *lower.get_unchecked(i) } {
             return false;
         }
         i += 1;
@@ -2599,6 +2602,7 @@ fn build_lit(cps: &[(u32, bool, bool)]) -> Result<LitSpec, String> {
     })
 }
 
+#[inline(always)]
 fn find_first_variants(
     hay: &[u8],
     from: usize,
@@ -2861,6 +2865,7 @@ struct AltSpec {
     first_has_ascii: bool,
 }
 
+#[inline(always)]
 fn find_set_alt_simd(
     hay: &[u8],
     from: usize,
@@ -2901,7 +2906,7 @@ fn find_set_alt_simd(
         }
     }
     while i < n {
-        if bit_in(bm, hay[i]) {
+        if bit_in(bm, unsafe { *hay.get_unchecked(i) }) {
             return Some(i);
         }
         i += 1;
@@ -3179,7 +3184,7 @@ fn find_run_bytes(hay: &[u8], from: usize, ranges: &[(u8, u8)], need: usize) -> 
         let mut run_len = carry;
         let mut rs = if carry > 0 { run_start } else { i };
         while i < n {
-            if byte_in_ranges(ranges, hay[i]) {
+            if byte_in_ranges(ranges, unsafe { *hay.get_unchecked(i) }) {
                 if run_len == 0 {
                     rs = i;
                 }
@@ -3199,7 +3204,7 @@ fn find_run_bytes(hay: &[u8], from: usize, ranges: &[(u8, u8)], need: usize) -> 
     let mut run_len = 0usize;
     let mut rs = from;
     while i < n {
-        if byte_in_ranges(ranges, hay[i]) {
+        if byte_in_ranges(ranges, unsafe { *hay.get_unchecked(i) }) {
             if run_len == 0 {
                 rs = i;
             }
@@ -4028,6 +4033,7 @@ fn pattern_scan_cps(bytes: &[u8], cps: &mut Vec<(u32, bool, bool)>, ci: bool) ->
     (nonascii, pos)
 }
 
+#[inline(always)]
 fn find_byte_candidates(
     hay: &[u8],
     from: usize,
@@ -4057,7 +4063,7 @@ fn find_byte_candidates(
         }
     }
     while i < n {
-        if bit_in(bm, hay[i]) {
+        if bit_in(bm, unsafe { *hay.get_unchecked(i) }) {
             return Some(i);
         }
         i += 1;
@@ -4065,6 +4071,7 @@ fn find_byte_candidates(
     None
 }
 
+#[inline(always)]
 fn find_single_class(
     cls: &ClassData,
     first_ranges: &[(u8, u8)],
