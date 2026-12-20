@@ -1,0 +1,234 @@
+# ratgrep
+
+ripgrep-compatible file search tool written in
+[Rattle](https://github.com/anthropics/rattle) (a Rust-like dialect),
+distributed as a single binary.
+
+ratgrep is an independent implementation of the
+[ripgrep](https://github.com/BurntSushi/ripgrep) command-line interface and
+search semantics. It is not affiliated with or endorsed by the ripgrep
+project or Anthropic.
+
+## Highlights
+
+- Own regex engine: parser, Thompson NFA / PikeVM, literal, alternation and
+  required-literal prefilters, SIMD `u8x64`, fast line path (`line_fast`).
+- Parallel directory walk with gitignore rules, globs, type filters, hidden
+  and symlink handling.
+- Overlapped walk and search through a dynamic queue / streaming sink.
+- Multi-threaded block search for large files (`>16MB`) via
+  `FileExt::read_at`.
+- Unicode case folding, character classes and scripts.
+- Stdin support, binary file detection and handling, context, replacement,
+  count/only-matching modes.
+
+## Requirements
+
+- Linux x86-64.
+- Rattle toolchain installed at `~/.rattle` (upstream commit `3237c149`):
+
+```bash
+export PATH="$HOME/.rattle/bin:$PATH"
+```
+
+Note: the Rattle distribution is unofficial and is not affiliated with or
+endorsed by Anthropic. ratgrep is independent and is not affiliated with
+ripgrep.
+
+## Installation
+
+```bash
+git clone https://github.com/saromanov/ratgrep.git
+cd ratgrep
+./build.sh
+```
+
+`build.sh` builds `bin/ratgrep` by running
+`rattle-run --release --build-only --name ratgrep -o bin/ratgrep .` (it also
+adds `${RATTLE_HOME:-$HOME/.rattle}/bin` to `PATH`).
+
+Install to `~/.local/bin/ratgrep`:
+
+```bash
+./install.sh
+```
+
+Or pass a destination directory:
+
+```bash
+./install.sh /usr/local/bin
+```
+
+Then verify:
+
+```bash
+ratgrep --version
+```
+
+## Usage
+
+```
+ratgrep [OPTIONS] PATTERN [PATH...]
+```
+
+Examples (including the README benchmark cases):
+
+```bash
+# Linux kernel: SUSPEND definitions
+ratgrep -n -w '[A-Z]+_SUSPEND'
+
+# Unrestricted walk with a C type filter
+ratgrep -uuu -tc -n -w '[A-Z]+_SUSPEND'
+
+# Subtitles: Sherlock followed by a capitalized word
+ratgrep -w 'Sherlock [A-Z]\w+' file
+
+# Long words
+ratgrep '[A-Za-z]{30}' file
+
+# Frequent literal
+ratgrep the file
+
+# Read from stdin
+cat file | ratgrep pattern
+```
+
+## Supported options and flags
+
+- Line numbers: `-n` / `--line-number`, `-N` / `--no-line-number`
+- Whole word matching: `-w` / `--word-regexp`
+- Case: `-i` / `--ignore-case`, `-s` / `--case-sensitive`, `-S` / `--smart-case`
+- Unrestricted mode: `-u` / `--unrestricted`, `-uu`, `-uuu`
+  (`-u` skips ignore files, `-uu` also includes hidden files, `-uuu` also
+  includes binary files)
+- Ignoring: `--no-ignore`, `--hidden` / `--no-hidden`
+- Binary files: `-a` / `--text`, `--binary` / `--no-binary`
+- Types: `-t` / `--type TYPE`, `-T` / `--type-not TYPE`
+- Glob filters: `-g` / `--glob GLOB`, `--iglob GLOB`
+- Patterns: `-e` / `--regexp PATTERN`, `-f` / `--file FILE`
+- Literals and inversion: `-F` / `--fixed-strings`, `-v` / `--invert-match`
+- Counts and lists: `-c` / `--count`, `--count-matches`,
+  `-l` / `--files-with-matches`, `--files-without-match`
+- Only matches: `-o` / `--only-matching`
+- Quiet mode: `-q` / `--quiet` / `--silent`
+- File names: `-H` / `--with-filename`, `-I` / `--no-filename`
+- Limit and replacement: `-m` / `--max-count N`, `-r` / `--replace TEXT`
+- Context: `-A` / `--after-context N`, `-B` / `--before-context N`,
+  `-C` / `--context N`
+- Color: `--color WHEN` (`never`, `always`, `ansi`, `auto`)
+- Performance: `--mmap` / `--no-mmap` (accepted for compatibility),
+  `-j` / `--threads N`
+- Misc: `--files`, `-x` / `--line-regexp`, `--` (end of flags),
+  `-h` / `--help`, `-V` / `--version`
+
+## Architecture and files
+
+- `src/main.rs` — entry point, CLI parsing, help and version output.
+- `src/config.rs` — argument parser, pattern combination, `-F`, `-x`,
+  smart-case.
+- `src/regex.rs` — own regex engine: parser, Thompson NFA / PikeVM,
+  literal/alternation/required-literal optimizations and prefilters, SIMD
+  `u8x64`, fast path `line_fast`; `new_line` — line mode in which character
+  classes do not match `\n`.
+- `src/unicode.rs` — UTF-8 handling, categories and scripts, case folding,
+  tables.
+- `src/glob.rs` — glob patterns, gitignore rules, file types.
+- `src/walk.rs` — parallel tree walk with a dynamic directory queue, ignore
+  index on `Arc<RuleSet>` and `RuleIndex`, `-t`/`-T`/`-g` filters, hidden
+  files and symlinks; `collect_files_with` is a streaming sink with a reused
+  scratch buffer.
+- `src/search.rs` — line-oriented search, overlapped walk and search via
+  `PathQueue`/`Condvar`, block-based multi-threaded search of large files
+  (`>16MB`) via `FileExt::read_at`, SIMD line counting and NUL search, output
+  formatting, binary file messages, stdin reading.
+
+## Tests
+
+Conformance cross-check of `ratgrep` against reference ripgrep 15.2.0
+(43 cases):
+
+```bash
+python3 tests/conformance.py
+```
+
+The test needs a reference `rg` binary: set `REF_RG=/path/to/rg` or have
+ripgrep (`rg`) in `PATH`. If no reference is found it exits with
+`reference ripgrep (rg) not found: install ripgrep or set REF_RG`.
+
+Current result: `43 passed, 0 failed (total 43)`.
+
+## Benchmarks
+
+```bash
+python3 bench/run_benchmarks.py --suite readme
+python3 bench/run_benchmarks.py --suite benchsuite
+```
+
+- `--suite readme` — 7 cases from the ripgrep README: 2 Linux, 5 subtitles.
+  Corpora live in `bench-data/`: full `en.txt` (9.97GB), Linux (79k files).
+- `--suite benchsuite` — 30 commands from the upstream benchsuite: reference
+  `rg` and `ratgrep` on the same arguments.
+- `--iterations`, `--warmup`, `--filter`, `--merge`, `--out`, `--markdown` —
+  run parameters and output options.
+
+The corpora are not included in the repository; see `bench/README.md` and
+`bench/prepare_corpora.sh` for setup. Results are written to
+`bench/results.json` and `bench/RESULTS.md`.
+
+Reference for the published results: ripgrep 15.2.0. Our tool: `ratgrep`.
+
+### README benchmark results
+
+Corpora:
+
+- Linux — `bench-data/linux`, a BurntSushi/linux checkout: 79,435 git files,
+  2.4 GB, `vmlinux` built.
+- Subtitles — `bench-data/subtitles/en.txt`: 9,970,000,000+ bytes,
+  337,845,355 lines, OpenSubtitles 2016 en.
+
+Methodology: `bench/run_benchmarks.py --suite readme`, 1 warmup + 3 measured
+runs on subtitles. Linux was measured with 7 runs alternating ours/ref order
+to avoid cold-cache bias; the table shows the best times. Line counts matched
+in all 7 cases.
+
+| Case | Command | Lines | Ours (s) | Ref (s) | Speedup | Status |
+|---|---|---|---|---|---|---|
+| linux_default | `ratgrep -n -w '[A-Z]+_SUSPEND' .` | 538 | 0.1726 | 0.1960 | 1.14x | ok |
+| linux_uuu_tc | `ratgrep -uuu -tc -n -w '[A-Z]+_SUSPEND' .` | 451 | 0.1404 | 0.1445 | 1.03x | ok |
+| en_sherlock | `ratgrep -w 'Sherlock [A-Z]\w+' subtitles/en.txt` | 5276 | 5.2663 | 29.4332 | 5.59x | ok |
+| en_sherlock_n | `ratgrep -n -w 'Sherlock [A-Z]\w+' subtitles/en.txt` | 5276 | 6.3791 | 30.2668 | 4.75x | ok |
+| en_surround | `ratgrep -w '[A-Z]\w+ Sherlock [A-Z]\w+' subtitles/en.txt` | 346 | 6.2567 | 28.8757 | 4.62x | ok |
+| en_long | `ratgrep '[A-Za-z]{30}' subtitles/en.txt` | 5501 | 6.4057 | 38.5024 | 6.01x | ok |
+| en_the | `ratgrep the subtitles/en.txt` | 63651604 | 12.3158 | 38.8083 | 3.15x | ok |
+
+All 7 cases are faster than the reference: Linux 1.14x and 1.03x, subtitles
+3.15x-6.01x.
+
+`bench/run_benchmarks.py --suite benchsuite` supports 30 reference `rg`
+commands from the upstream benchsuite (`ratgrep` runs on the same arguments:
+Linux, English, Russian when `ru.txt` is present). On the Linux corpus 14 of
+16 commands are faster than the reference; only `linux_no_literal_n` (0.23x)
+and `linux_no_literal_n_ascii` (0.19x) are slower — patterns without a
+literal (`\w{5}\s+\w{5}...`).
+
+## Limitations
+
+- No PCRE2, lookaround, backrefs or POSIX classes.
+- No compressed files and no encodings other than UTF-8.
+- Colored output is not implemented (`--color` is accepted).
+- Context `-A`/`-B`/`-C` does not print neighboring lines on the block path
+  for files `>16MB`.
+- `BINARY_CHECK=8192`: a NUL past the first 8KB is not treated as a binary
+  file marker.
+- `--iglob`: case-insensitivity is ASCII-only.
+- `-S` (smart-case): uppercase detection is ASCII-only.
+- Replacement groups `$1` are not supported; only `$0`/`${0}`/`$$` work.
+
+## Credits and license
+
+Original ripgrep: [BurntSushi/ripgrep](https://github.com/BurntSushi/ripgrep).
+Rattle: [anthropics/rattle](https://github.com/anthropics/rattle).
+ratgrep is an independent implementation in Rattle, not a fork and not
+affiliated with the original project.
+
+Licensed under the Apache License, Version 2.0. See `LICENSE` and `NOTICE`.

@@ -1,0 +1,7 @@
+/bench-data/
+/bin/
+__pycache__/
+*.pyc
+.pytest_cache/
+tests/conformance_failures.txt
+.DS_Store

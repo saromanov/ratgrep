@@ -1,0 +1,229 @@
+{
+  "generated_at": "2026-12-20T16:16:21",
+  "corpus": {
+    "data_dir": "bench-data",
+    "suite": "readme",
+    "readme": {
+      "data_dir": "bench-data",
+      "linux": true,
+      "subtitles_en": {
+        "path": "subtitles/en.txt",
+        "label": "full-en"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "linux_default",
+      "command_ours": "ratgrep -n -w '[A-Z]+_SUSPEND' .",
+      "command_ref": "rg -n -w '[A-Z]+_SUSPEND' .",
+      "cwd": "linux",
+      "ours": {
+        "times": [
+          0.174018,
+          0.228195,
+          0.172977,
+          0.172595,
+          0.184129,
+          0.180811,
+          0.182848
+        ],
+        "lines": 538,
+        "rc": 0,
+        "best": 0.172595
+      },
+      "ref": {
+        "times": [
+          0.209812,
+          0.245745,
+          0.19597,
+          0.210721,
+          0.201723,
+          0.203032,
+          0.208294
+        ],
+        "lines": 538,
+        "rc": 0,
+        "best": 0.19597
+      },
+      "speedup": 1.135,
+      "mismatch": false
+    },
+    {
+      "name": "linux_uuu_tc",
+      "command_ours": "ratgrep -uuu -tc -n -w '[A-Z]+_SUSPEND' .",
+      "command_ref": "rg -uuu -tc -n -w '[A-Z]+_SUSPEND' .",
+      "cwd": "linux",
+      "ours": {
+        "times": [
+          0.157564,
+          0.150484,
+          0.140362,
+          0.160746,
+          0.186547,
+          0.142719,
+          0.148102
+        ],
+        "lines": 451,
+        "rc": 0,
+        "best": 0.140362
+      },
+      "ref": {
+        "times": [
+          0.154395,
+          0.146321,
+          0.149553,
+          0.148681,
+          0.146122,
+          0.149064,
+          0.144455
+        ],
+        "lines": 451,
+        "rc": 0,
+        "best": 0.144455
+      },
+      "speedup": 1.029,
+      "mismatch": false
+    },
+    {
+      "name": "en_sherlock",
+      "command_ours": "ratgrep -w 'Sherlock [A-Z]\\w+' subtitles/en.txt",
+      "command_ref": "rg -w 'Sherlock [A-Z]\\w+' subtitles/en.txt",
+      "cwd": "subtitles",
+      "ours": {
+        "times": [
+          5.266252,
+          6.377473,
+          16.41938
+        ],
+        "best": 5.266252,
+        "lines": 5276,
+        "rc": 0
+      },
+      "ref": {
+        "times": [
+          35.477984,
+          29.80479,
+          29.433165
+        ],
+        "best": 29.433165,
+        "lines": 5276,
+        "rc": 0
+      },
+      "speedup": 5.589,
+      "mismatch": false
+    },
+    {
+      "name": "en_sherlock_n",
+      "command_ours": "ratgrep -n -w 'Sherlock [A-Z]\\w+' subtitles/en.txt",
+      "command_ref": "rg -n -w 'Sherlock [A-Z]\\w+' subtitles/en.txt",
+      "cwd": "subtitles",
+      "ours": {
+        "times": [
+          6.379058,
+          16.444969,
+          6.498211
+        ],
+        "best": 6.379058,
+        "lines": 5276,
+        "rc": 0
+      },
+      "ref": {
+        "times": [
+          31.174234,
+          30.54101,
+          30.266764
+        ],
+        "best": 30.266764,
+        "lines": 5276,
+        "rc": 0
+      },
+      "speedup": 4.745,
+      "mismatch": false
+    },
+    {
+      "name": "en_surround",
+      "command_ours": "ratgrep -w '[A-Z]\\w+ Sherlock [A-Z]\\w+' subtitles/en.txt",
+      "command_ref": "rg -w '[A-Z]\\w+ Sherlock [A-Z]\\w+' subtitles/en.txt",
+      "cwd": "subtitles",
+      "ours": {
+        "times": [
+          6.256706,
+          6.380529,
+          16.334573
+        ],
+        "best": 6.256706,
+        "lines": 346,
+        "rc": 0
+      },
+      "ref": {
+        "times": [
+          32.150567,
+          28.875735,
+          31.732258
+        ],
+        "best": 28.875735,
+        "lines": 346,
+        "rc": 0
+      },
+      "speedup": 4.615,
+      "mismatch": false
+    },
+    {
+      "name": "en_long",
+      "command_ours": "ratgrep '[A-Za-z]{30}' subtitles/en.txt",
+      "command_ref": "rg '[A-Za-z]{30}' subtitles/en.txt",
+      "cwd": "subtitles",
+      "ours": {
+        "times": [
+          6.405696,
+          13.009447,
+          9.664676
+        ],
+        "best": 6.405696,
+        "lines": 5501,
+        "rc": 0
+      },
+      "ref": {
+        "times": [
+          40.190258,
+          38.502386,
+          41.342537
+        ],
+        "best": 38.502386,
+        "lines": 5501,
+        "rc": 0
+      },
+      "speedup": 6.011,
+      "mismatch": false
+    },
+    {
+      "name": "en_the",
+      "command_ours": "ratgrep the subtitles/en.txt",
+      "command_ref": "rg the subtitles/en.txt",
+      "cwd": "subtitles",
+      "ours": {
+        "times": [
+          12.805032,
+          12.549359,
+          12.315807
+        ],
+        "best": 12.315807,
+        "lines": 63651604,
+        "rc": 0
+      },
+      "ref": {
+        "times": [
+          45.747553,
+          41.487627,
+          38.808251
+        ],
+        "best": 38.808251,
+        "lines": 63651604,
+        "rc": 0
+      },
+      "speedup": 3.151,
+      "mismatch": false
+    }
+  ]
+}
