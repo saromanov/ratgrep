@@ -1,5 +1,7 @@
 # ratgrep
 
+[![Rattlebell downloads](https://rattlebell.com/packages/ratgrep/downloads.svg)](https://rattlebell.com/packages/ratgrep)
+
 ripgrep-compatible file search tool written in
 [Rattle](https://github.com/anthropics/rattle) (a Rust-like dialect),
 distributed as a single binary.
@@ -42,6 +44,22 @@ endorsed by Anthropic. ratgrep is independent and is not affiliated with
 ripgrep.
 
 ## Installation
+
+### Rattlebell source package
+
+To add the [ratgrep sources](https://rattlebell.com/packages/ratgrep) to an
+existing Rattlebell project, run:
+
+```bash
+bell add ratgrep
+```
+
+By default, [bell](https://rattlebell.com/docs/platform-checks) requires
+registry acceptance and a release age of at least 72 hours. The package
+contains source files only. To install the standalone CLI, use the GitHub
+checkout below.
+
+### Build and install the CLI
 
 ```bash
 git clone https://github.com/saromanov/ratgrep.git

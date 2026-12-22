@@ -1,0 +1,11 @@
+{
+  "name": "ratgrep",
+  "version": "0.1.0",
+  "description": "Search files on Linux x86-64 with a ripgrep-compatible CLI, a SIMD-accelerated regex engine and parallel directory traversal.",
+  "license": "Apache-2.0",
+  "repository": "https://github.com/saromanov/ratgrep",
+  "keywords": ["grep", "ripgrep", "regex", "search", "simd", "cli"],
+  "root": "src/main.rt",
+  "proof": { "proved": false },
+  "rattle": "3237c1496bb7566637d2bacf51c67d8c984d4e56"
+}
