@@ -421,7 +421,7 @@ fn bytes_eq(a: &[u8], b: &[u8], ci: bool) -> bool {
     }
     let mut i = 0;
     while i < a.len() {
-        if !eq_byte(unsafe { *a.get_unchecked(i) }, unsafe { *b.get_unchecked(i) }, ci) {
+        if !eq_byte(a[i], b[i], ci) {
             return false;
         }
         i += 1;

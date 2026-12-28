@@ -1,0 +1,15 @@
+{
+  "formatVersion": 2,
+  "packages": {},
+  "toolchain": {
+    "compiler": {
+      "distribution": "rattle-foundation",
+      "version": "0.1.0-preview.4",
+      "commit": "9e57822798fe1ee3dd8db771fc9cd88ac631c053",
+      "target": "x86_64-linux"
+    },
+    "compilerIntegrity": "sha256-khcrylYyxpQPE6k9p6+UbfNcY3GRwdQeUBsNWoD/NXA=",
+    "buildIntegrity": "sha256-241mF5nlykUL4VUQj68kNvD8Fp32azonlUg+74mY6yI=",
+    "proofKitIntegrity": "sha256-jgQDwLCG+9IrVIOWtnJ4j4nT4bsjn5fHOKXzlVh6H9M="
+  }
+}

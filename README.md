@@ -22,7 +22,7 @@ project or Anthropic.
   `FileExt::read_at`.
 - Unicode case folding, character classes and scripts.
 - Rattle-specific optimizations: whole-program `-O3` compilation,
-  `#[inline(always)]` on hot helpers, unchecked slice access in bounds-checked
+  `#[inline(always)]` on hot helpers, checked slice indexing in
   hot byte loops, SIMD line counting/NUL search and streaming I/O.
 - Stdin support, binary file detection and handling, context, replacement,
   count/only-matching modes.
@@ -169,10 +169,25 @@ cat file | ratgrep pattern
   (`>16MB`) via `FileExt::read_at`, SIMD line counting and NUL search, output
   formatting, binary file messages, stdin reading.
 
+## Verification
+
+From the checkout, use Rattlebell to install the pinned compiler and proof
+kit, inspect open goals, and get the final verdict:
+
+```bash
+bell toolchain install --proof-kit --frozen-lockfile
+bell prove
+bell check
+```
+
+For the Rust dialect, the proof covers absence of undefined behavior.
+It does not rule out panics or guarantee that search results are correct.
+The standalone build above skips verification.
+
 ## Tests
 
-Conformance cross-check of `ratgrep` against reference ripgrep 15.2.0
-(43 cases):
+Conformance cross-check of `ratgrep` against ripgrep 15.1.0-cursor5
+(45 cases):
 
 ```bash
 python3 tests/conformance.py
@@ -182,7 +197,7 @@ The test needs a reference `rg` binary: set `REF_RG=/path/to/rg` or have
 ripgrep (`rg`) in `PATH`. If no reference is found it exits with
 `reference ripgrep (rg) not found: install ripgrep or set REF_RG`.
 
-Current result: `43 passed, 0 failed (total 43)`.
+Current result: `45 passed, 0 failed (total 45)`.
 
 ## Benchmarks
 

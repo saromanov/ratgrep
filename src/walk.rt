@@ -300,7 +300,7 @@ fn make_entry_fast(pattern: &str) -> EntryFast {
 fn no_slash(bytes: &[u8]) -> bool {
     let mut i = 0;
     while i < bytes.len() {
-        if unsafe { *bytes.get_unchecked(i) } == b'/' {
+        if bytes[i] == b'/' {
             return false;
         }
         i += 1;

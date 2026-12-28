@@ -65,6 +65,11 @@ def build_tree(root):
     write('patterns.txt', 'Sherlock\nWatson\n')
     write('bin.dat', b'Sherlock Holmes\nneedle\x00\nneedle\n')
 
+    # A single worker must ignore bytes left over from a longer file.
+    write('reuse/long', 'x' * 65536 + '\ntail_marker\n')
+    write('reuse/short', 'short\n')
+    write('reuse/empty', '')
+
     # >20MB file: 250000 lines of 100 bytes each.
     needle_lines = {1, 12345, 250000}
     chunks = []
@@ -152,6 +157,8 @@ def cases():
         ('long_class_file', ['[A-Za-z]{30}', 'sherlock.txt'], 'exact', {}),
         ('long_class_dir', ['[A-Za-z]{30}', '.'], 'sorted', {}),
         ('the_dir', ['the', '.'], 'sorted', {}),
+        ('reuse_files', ['-j', '1', '-n', 'tail_marker|short', 'reuse'], 'sorted', {}),
+        ('reuse_blocks', ['-j', '1', '-n', 'needle', 'big.txt'], 'exact', {}),
         ('big_n', ['-n', 'needle', 'big.txt'], 'exact', {}),
         ('big_c', ['-c', 'needle', 'big.txt'], 'exact', {}),
         ('big_o', ['-o', 'needle', 'big.txt'], 'exact', {}),

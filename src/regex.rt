@@ -2318,7 +2318,7 @@ fn find_high_byte(hay: &[u8], from: usize) -> Option<usize> {
         i += 64;
     }
     while i < n {
-        if unsafe { *hay.get_unchecked(i) } >= 0x80 {
+        if hay[i] >= 0x80 {
             return Some(i);
         }
         i += 1;
@@ -2343,7 +2343,7 @@ fn memchr_byte(hay: &[u8], from: usize, b: u8) -> Option<usize> {
         i += 64;
     }
     while i < n {
-        if unsafe { *hay.get_unchecked(i) } == b {
+        if hay[i] == b {
             return Some(i);
         }
         i += 1;
@@ -2370,7 +2370,7 @@ fn memchr_ci_letter(hay: &[u8], from: usize, lb: u8) -> Option<usize> {
         i += 64;
     }
     while i < n {
-        if lower_ascii(unsafe { *hay.get_unchecked(i) }) == lb {
+        if lower_ascii(hay[i]) == lb {
             return Some(i);
         }
         i += 1;
@@ -2386,7 +2386,7 @@ fn bytes_eq(hay: &[u8], pos: usize, lit: &[u8]) -> bool {
     }
     let mut i = 0usize;
     while i < n {
-        if unsafe { *hay.get_unchecked(pos + i) } != unsafe { *lit.get_unchecked(i) } {
+        if hay[pos + i] != lit[i] {
             return false;
         }
         i += 1;
@@ -2402,7 +2402,7 @@ fn bytes_ci_eq(hay: &[u8], pos: usize, lower: &[u8]) -> bool {
     }
     let mut i = 0usize;
     while i < n {
-        if lower_ascii(unsafe { *hay.get_unchecked(pos + i) }) != unsafe { *lower.get_unchecked(i) } {
+        if lower_ascii(hay[pos + i]) != lower[i] {
             return false;
         }
         i += 1;
@@ -2906,7 +2906,7 @@ fn find_set_alt_simd(
         }
     }
     while i < n {
-        if bit_in(bm, unsafe { *hay.get_unchecked(i) }) {
+        if bit_in(bm, hay[i]) {
             return Some(i);
         }
         i += 1;
@@ -3184,7 +3184,7 @@ fn find_run_bytes(hay: &[u8], from: usize, ranges: &[(u8, u8)], need: usize) -> 
         let mut run_len = carry;
         let mut rs = if carry > 0 { run_start } else { i };
         while i < n {
-            if byte_in_ranges(ranges, unsafe { *hay.get_unchecked(i) }) {
+            if byte_in_ranges(ranges, hay[i]) {
                 if run_len == 0 {
                     rs = i;
                 }
@@ -3204,7 +3204,7 @@ fn find_run_bytes(hay: &[u8], from: usize, ranges: &[(u8, u8)], need: usize) -> 
     let mut run_len = 0usize;
     let mut rs = from;
     while i < n {
-        if byte_in_ranges(ranges, unsafe { *hay.get_unchecked(i) }) {
+        if byte_in_ranges(ranges, hay[i]) {
             if run_len == 0 {
                 rs = i;
             }
@@ -4063,7 +4063,7 @@ fn find_byte_candidates(
         }
     }
     while i < n {
-        if bit_in(bm, unsafe { *hay.get_unchecked(i) }) {
+        if bit_in(bm, hay[i]) {
             return Some(i);
         }
         i += 1;

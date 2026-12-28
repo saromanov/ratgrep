@@ -5,3 +5,4 @@ __pycache__/
 .pytest_cache/
 tests/conformance_failures.txt
 .DS_Store
+/.rattlebell/
