@@ -217,7 +217,9 @@ The corpora are not included in the repository; see `bench/README.md` and
 `bench/prepare_corpora.sh` for setup. Results are written to
 `bench/results.json` and `bench/RESULTS.md`.
 
-Reference for the published results: ripgrep 15.2.0. Our tool: `ratgrep`.
+The README results below compare ratgrep 0.1.1 with ripgrep 16.0.0.
+The existing `bench/results.json` and `bench/RESULTS.md` contain the older
+ripgrep 15.2.0 results.
 
 ### README benchmark results
 
@@ -228,28 +230,34 @@ Corpora:
 - Subtitles — `bench-data/subtitles/en.txt`: 9,970,000,000+ bytes,
   337,845,355 lines, OpenSubtitles 2016 en.
 
-Methodology: `bench/run_benchmarks.py --suite readme`, 1 warmup + 3 measured
-runs on subtitles. Linux was measured with 7 runs alternating ours/ref order
-to avoid cold-cache bias; the table shows the best times. Line counts matched
-in all 7 cases.
+Measured on December 29, 2026, on Linux x86-64 with an Intel Core i7-9750H
+(6 cores, 12 threads). Each case used one warmup and three measured runs per
+tool, alternating their order. The table shows median elapsed times and the
+ratio of ripgrep's median to ratgrep's median. The machine was under load and
+using swap. In two subtitle cases ratgrep's individual times ranged from about
+6 to 20 seconds, so results may vary substantially with system conditions.
+Line counts and exit codes matched in all seven cases; output was not compared
+byte for byte. Raw measurements are in
+[`bench/results-rg16-2026-12-29.json`](bench/results-rg16-2026-12-29.json).
 
 | Case | Command | Lines | Ours (s) | Ref (s) | Speedup | Status |
 |---|---|---|---|---|---|---|
-| linux_default | `ratgrep -n -w '[A-Z]+_SUSPEND' .` | 538 | 0.1726 | 0.1960 | 1.14x | ok |
-| linux_uuu_tc | `ratgrep -uuu -tc -n -w '[A-Z]+_SUSPEND' .` | 451 | 0.1404 | 0.1445 | 1.03x | ok |
-| en_sherlock | `ratgrep -w 'Sherlock [A-Z]\w+' subtitles/en.txt` | 5276 | 5.2663 | 29.4332 | 5.59x | ok |
-| en_sherlock_n | `ratgrep -n -w 'Sherlock [A-Z]\w+' subtitles/en.txt` | 5276 | 6.3791 | 30.2668 | 4.75x | ok |
-| en_surround | `ratgrep -w '[A-Z]\w+ Sherlock [A-Z]\w+' subtitles/en.txt` | 346 | 6.2567 | 28.8757 | 4.62x | ok |
-| en_long | `ratgrep '[A-Za-z]{30}' subtitles/en.txt` | 5501 | 6.4057 | 38.5024 | 6.01x | ok |
-| en_the | `ratgrep the subtitles/en.txt` | 63651604 | 12.3158 | 38.8083 | 3.15x | ok |
+| linux_default | `ratgrep -n -w '[A-Z]+_SUSPEND' .` | 538 | 0.2721 | 0.3487 | 1.28x | ok |
+| linux_uuu_tc | `ratgrep -uuu -tc -n -w '[A-Z]+_SUSPEND' .` | 451 | 0.2330 | 0.2459 | 1.06x | ok |
+| en_sherlock | `ratgrep -w 'Sherlock [A-Z]\w+' subtitles/en.txt` | 5276 | 18.5422 | 28.5079 | 1.54x | ok |
+| en_sherlock_n | `ratgrep -n -w 'Sherlock [A-Z]\w+' subtitles/en.txt` | 5276 | 18.0124 | 27.2118 | 1.51x | ok |
+| en_surround | `ratgrep -w '[A-Z]\w+ Sherlock [A-Z]\w+' subtitles/en.txt` | 346 | 6.0035 | 26.2095 | 4.37x | ok |
+| en_long | `ratgrep '[A-Za-z]{30}' subtitles/en.txt` | 5501 | 6.1034 | 44.1758 | 7.24x | ok |
+| en_the | `ratgrep the subtitles/en.txt` | 63651604 | 13.3913 | 38.9179 | 2.91x | ok |
 
-All 7 cases are faster than the reference: Linux 1.14x and 1.03x, subtitles
-3.15x-6.01x.
+In this run, ratgrep's median was faster in all seven cases. The Linux
+results differ by 1.06x-1.28x and the subtitle results by 1.51x-7.24x.
 
 `bench/run_benchmarks.py --suite benchsuite` supports 30 reference `rg`
 commands from the upstream benchsuite (`ratgrep` runs on the same arguments:
-Linux, English, Russian when `ru.txt` is present). On the Linux corpus 14 of
-16 commands are faster than the reference; only `linux_no_literal_n` (0.23x)
+Linux, English, Russian when `ru.txt` is present). In the earlier results
+against ripgrep 15.2.0, 14 of 16 Linux commands were faster than the reference;
+only `linux_no_literal_n` (0.23x)
 and `linux_no_literal_n_ascii` (0.19x) are slower — patterns without a
 literal (`\w{5}\s+\w{5}...`).
 

@@ -39,7 +39,7 @@ python3 bench/run_benchmarks.py --suite all
 
 The reference binary is taken from `--ref`, then the `REF_RG` environment
 variable, then `rg` in `PATH`. If no reference is found the script exits with
-an error. The version used for the published results is ripgrep 15.2.0.
+an error. The latest README comparison uses ripgrep 16.0.0.
 
 Options:
 
@@ -56,7 +56,8 @@ Options:
 ## Results
 
 Results are written to `bench/results.json` and `bench/RESULTS.md`. The
-published numbers come from ripgrep 15.2.0 on Linux x86-64: all 7 `readme`
-cases are faster (Linux 1.14x / 1.03x, subtitles 3.15x-6.01x). In
-`benchsuite`, 14 of 16 Linux cases are faster; only the no-literal patterns
-are slower.
+older results in those default files use ripgrep 15.2.0. The main README has
+the latest comparison with ripgrep 16.0.0 and its methodology. Its raw
+measurements are saved in `bench/results-rg16-2026-12-29.json`. The generated
+reports show best times, while the main README reports medians. The older
+`benchsuite` results have not been rerun against ripgrep 16.0.0.
