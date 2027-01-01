@@ -186,6 +186,9 @@ The standalone build above skips verification.
 
 ## Tests
 
+GitHub Actions runs the build and both test suites on every pull request
+on Ubuntu 24.04 x86-64 with Rattle `3237c1496` and ripgrep 16.0.0.
+
 Cross-check `ratgrep` against ripgrep (tested with 16.0.0):
 
 ```bash
