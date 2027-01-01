@@ -196,7 +196,7 @@ The test needs a reference `rg` binary: set `REF_RG=/path/to/rg` or have
 ripgrep (`rg`) in `PATH`. If no reference is found it exits with
 `reference ripgrep (rg) not found: install ripgrep or set REF_RG`.
 
-Current result: `54 passed, 0 failed (total 54)`.
+Current result: `60 passed, 0 failed (total 60)`.
 
 ### Unicode compatibility
 

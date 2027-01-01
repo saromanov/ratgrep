@@ -1367,7 +1367,7 @@ pub fn run_files(cfg: &Config) -> u8 {
         fi += 1;
     }
     write_stdout(&out);
-    if had_error { 2 } else { 0 }
+    if had_error { 2 } else if files.is_empty() { 1 } else { 0 }
 }
 
 fn search_worker_loop(
