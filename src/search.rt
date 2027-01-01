@@ -341,6 +341,13 @@ fn search_buffer_context(
     let mut after_remaining = 0usize;
     let mut i = 0usize;
     while i < lines.len() {
+        let capped = match cfg.max_count {
+            Some(m) => hit_lines >= m,
+            None => false,
+        };
+        if capped && after_remaining == 0 {
+            break;
+        }
         let ls = lines[i].0;
         let le = lines[i].1;
         let line = &data[ls..le];
@@ -379,13 +386,13 @@ fn search_buffer_context(
             }
             emit_line(out, cfg, with_filename, display, i + 1, line, &spans);
             last_printed = Some(i);
-            after_remaining = cfg.after;
             matched = true;
-            hit_lines += 1;
-            if let Some(m) = cfg.max_count {
-                if hit_lines >= m {
-                    break;
-                }
+            if capped {
+                // Keep match formatting without extending the final context window.
+                after_remaining -= 1;
+            } else {
+                hit_lines += 1;
+                after_remaining = cfg.after;
             }
         } else if after_remaining > 0 {
             emit_context_line(out, cfg, with_filename, display, i + 1, line);
@@ -508,6 +515,10 @@ fn search_buffer_fast(
     matched
 }
 
+fn utf8_bom_len(data: &[u8]) -> usize {
+    if data.starts_with(b"\xef\xbb\xbf") { 3 } else { 0 }
+}
+
 fn search_buffer(
     data: &[u8],
     display: &str,
@@ -516,6 +527,7 @@ fn search_buffer(
     re: &Regex,
     out: &mut Vec<u8>,
 ) -> bool {
+    let data = &data[utf8_bom_len(data)..];
     let ctx_mode = (cfg.before > 0 || cfg.after > 0)
         && !cfg.only_matching
         && !cfg.count
@@ -701,10 +713,10 @@ fn align_boundary(file: &File, start_pos: u64, file_len: u64, buf: &mut [u8]) ->
     file_len
 }
 
-fn compute_ranges(file: &File, size: u64) -> Vec<(u64, u64)> {
+fn compute_ranges(file: &File, size: u64, offset: u64) -> Vec<(u64, u64)> {
     let mut ranges: Vec<(u64, u64)> = Vec::new();
     let mut align_buf = vec![0u8; ALIGN_CHUNK];
-    let mut start = 0u64;
+    let mut start = offset;
     while start < size {
         let mut end = start + BLOCK_SIZE;
         if end >= size {
@@ -915,8 +927,9 @@ fn search_large_file(
     allow_binary: bool,
 ) -> Outcome {
     let mut binary_nul: Option<usize> = None;
-    if !cfg.text {
-        let head_len = if size < BINARY_CHECK as u64 { size as usize } else { BINARY_CHECK };
+    let offset = {
+        let limit = if cfg.text { 3usize } else { BINARY_CHECK };
+        let head_len = if size < limit as u64 { size as usize } else { limit };
         let mut head = vec![0u8; head_len];
         if head_len > 0 {
             if let Err(e) = file.read_exact_at(&mut head, 0) {
@@ -926,7 +939,8 @@ fn search_large_file(
                 };
             }
         }
-        match first_nul(&head) {
+        let nul = if cfg.text { None } else { first_nul(&head) };
+        match nul {
             Some(off) => {
                 if !allow_binary {
                     return Outcome {
@@ -938,7 +952,8 @@ fn search_large_file(
             }
             None => {}
         }
-    }
+        utf8_bom_len(&head) as u64
+    };
     let binary_display = match binary_nul {
         Some(_) => !(cfg.count
             || cfg.count_matches
@@ -947,7 +962,7 @@ fn search_large_file(
             || cfg.files_without_match),
         None => false,
     };
-    let ranges = compute_ranges(file, size);
+    let ranges = compute_ranges(file, size, offset);
     let want_spans = !binary_display
         && (cfg.only_matching || cfg.count_matches || cfg.replace.is_some());
     let nthreads = if threads < 1 { 1 } else { threads };
@@ -1352,7 +1367,7 @@ pub fn run_files(cfg: &Config) -> u8 {
         fi += 1;
     }
     write_stdout(&out);
-    if had_error { 2 } else { 0 }
+    if had_error { 2 } else if files.is_empty() { 1 } else { 0 }
 }
 
 fn search_worker_loop(

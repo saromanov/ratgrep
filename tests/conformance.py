@@ -36,6 +36,14 @@ def build_tree(root):
         with open(path, mode) as f:
             f.write(data)
 
+    write('words', '日本\nfür\nŁódź\n')
+    write('occurrences', 'foo foo\nx\nfoo\n')
+    write('context', 'foo\n1\n2\n3\nfoo\n')
+    write('bom', b'\xef\xbb\xbffoo\n')
+    write('.ignore', 'x.log\n')
+    write('x.log', '')
+    write('d.TXT', '')
+    write('nested/sub/other', '')
     write('sherlock.txt',
           'Sherlock Holmes\nJohn Watson\n\nThey live in Baker Street\n'
           'Sherlock Holmes.')
@@ -117,6 +125,22 @@ def compare(mode, ours, ref):
 def cases():
     stdin_data = b'Sherlock Holmes\nJohn Watson\nno match\n'
     return [
+        ('unicode_word_ranges', ['-o', r'\w+', 'words'], 'exact', {}),
+        ('count_only_matching', ['-o', '-c', 'foo', 'occurrences'], 'exact', {}),
+        ('context_after_limit', ['-m1', '-A2', 'foo', 'context'], 'exact', {}),
+        ('match_inside_final_context', ['-n', '-m1', '-A2', 'foo', '-'], 'exact',
+         {'stdin': b'foo\nx\nfoo\ny\n'}),
+        ('utf8_bom', ['^foo', 'bom'], 'exact', {}),
+        ('unknown_type', ['--type', 'nope', 'foo', 'occurrences'], 'exact', {'error': b'nope'}),
+        ('glob_override_ignore', ['--files', '-g', 'x.log'], 'exact', {}),
+        ('glob_root', ['--files', '-g', '/sub/*'], 'sorted', {}),
+        ('iglob_case', ['--files', '--iglob', 'd.txt'], 'exact', {}),
+        ('glob_reinclude_root', ['--files', '-g', '!/x.log', '-g', 'x.log'], 'exact', {}),
+        ('iglob_reinclude', ['--files', '--iglob', '!X.LOG', '--iglob', 'x.log'], 'exact', {}),
+        ('glob_exclude_last', ['--files', '-g', 'x.log', '-g', '!/x.log'], 'exact', {}),
+        ('iglob_exclude_last', ['--files', '--iglob', 'x.log', '--iglob', '!X.LOG'], 'exact', {}),
+        ('iglob_over_glob', ['--files', '--iglob', 'X.LOG', '-g', '!x.log'], 'exact', {}),
+        ('iglob_exclude_over_glob', ['--files', '--iglob', '!X.LOG', '-g', 'x.log'], 'exact', {}),
         ('basic_literal_file', ['Sherlock', 'sherlock.txt'], 'exact', {}),
         ('basic_literal_dir', ['Sherlock', '.'], 'sorted', {}),
         ('n_no_trailing_nl', ['-n', 'Sherlock', 'sherlock.txt'], 'exact', {}),
@@ -183,6 +207,9 @@ def main():
             if o_rc != r_rc:
                 ok = False
                 detail = f'exit code ours={o_rc} ref={r_rc}'
+            elif 'error' in kw:
+                ok = o_rc == 2 and kw['error'] in o_err and not o_out
+                detail = 'expected diagnostic on stderr'
             elif o_rc == 2:
                 ok = True
                 detail = ''
