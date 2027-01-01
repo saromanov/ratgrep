@@ -16,9 +16,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      RATTLE_HOME: ${{ runner.temp }}/rattle-x86_64-linux
       RATTLE_SHA256: 71fce15c5c67b74e81a5236d9e5d1a3018adb6ad7244cd82bafa6cd810b3d78f
-      REF_RG: ${{ runner.temp }}/ripgrep-16.0.0-x86_64-unknown-linux-musl/rg
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -47,7 +45,10 @@ jobs:
             https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-unknown-linux-musl.tar.gz
           echo "54268ab4643c00a290a29b0086066d64b3f56236dd805ec64629a86f9bd29fd0  ripgrep.tar.gz" | sha256sum -c -
           tar -xzf ripgrep.tar.gz
-          "$REF_RG" --version
+          rg="$RUNNER_TEMP/ripgrep-16.0.0-x86_64-unknown-linux-musl/rg"
+          "$rg" --version
+          echo "REF_RG=$rg" >> "$GITHUB_ENV"
+          echo "RATTLE_HOME=$RUNNER_TEMP/rattle-x86_64-linux" >> "$GITHUB_ENV"
 
       - name: Build ratgrep
         id: build
