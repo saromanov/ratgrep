@@ -854,9 +854,9 @@ fn names_any(base: &str, names: &[&str]) -> bool {
     false
 }
 
-pub fn type_matches(name: &str, path: &str) -> bool {
+pub fn type_matches(name: &str, path: &str) -> Option<bool> {
     let base = basename_of(path);
-    match name {
+    let matched = match name {
         "c" => ends_any(base, &[".c", ".h", ".H", ".c.in", ".h.in", ".H.in", ".cats"]),
         "cpp" | "c++" => ends_any(
             base,
@@ -915,13 +915,14 @@ pub fn type_matches(name: &str, path: &str) -> bool {
             ends_any(base, &["Dockerfile", ".dockerfile"])
                 || names_any(base, &["Dockerfile"])
         }
-        _ => false,
-    }
+        _ => return None,
+    };
+    Some(matched)
 }
 
 pub fn type_matches_any(names: &[String], path: &str) -> bool {
     for name in names {
-        if type_matches(name, path) {
+        if let Some(true) = type_matches(name, path) {
             return true;
         }
     }

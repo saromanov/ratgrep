@@ -186,8 +186,7 @@ The standalone build above skips verification.
 
 ## Tests
 
-Conformance cross-check of `ratgrep` against ripgrep 15.1.0-cursor5
-(45 cases):
+Cross-check `ratgrep` against ripgrep (tested with 16.0.0):
 
 ```bash
 python3 tests/conformance.py
@@ -197,7 +196,29 @@ The test needs a reference `rg` binary: set `REF_RG=/path/to/rg` or have
 ripgrep (`rg`) in `PATH`. If no reference is found it exits with
 `reference ripgrep (rg) not found: install ripgrep or set REF_RG`.
 
-Current result: `45 passed, 0 failed (total 45)`.
+Current result: `54 passed, 0 failed (total 54)`.
+
+### Unicode compatibility
+
+ratgrep uses [Unicode 17.0.0](https://www.unicode.org/Public/17.0.0/ucd/).
+Its `\w` class includes alphabetic characters, marks, decimal digits, connector
+punctuation and join controls. The default regex engine in ripgrep 16.0.0
+uses Unicode 16.0.0. On all Unicode scalar values, ratgrep matches 149,366
+characters with `\w`, including all 144,667 matched by that ripgrep release.
+The additional 4,699 characters were introduced in Unicode 17.0. Of these,
+35 are in the Basic Multilingual Plane. This difference is intentional and
+can also affect `\W` and word boundaries.
+
+Run the exhaustive `\w` check separately with the same `REF_RG` setting:
+
+```bash
+python3 tests/unicode_word.py
+```
+
+The test checks the exact Unicode 17.0 set using a stored digest and verifies
+that ratgrep covers every character matched by the reference. It needs no
+network access. To compare directly with the official data, pass a local
+[UCD.zip](https://www.unicode.org/Public/17.0.0/ucd/UCD.zip) as the argument.
 
 ## Benchmarks
 

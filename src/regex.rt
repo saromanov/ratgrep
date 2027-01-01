@@ -988,7 +988,8 @@ impl ClassData {
             if cp < 65536 {
                 let blk = (cp >> 8) as usize;
                 let i0 = self.blocks[blk] as usize;
-                let i1 = self.blocks[blk + 1] as usize;
+                // A range spanning two blocks can also be the next block's first range.
+                let i1 = self.ranges.len();
                 let mut i = i0;
                 while i < i1 {
                     let a = self.ranges[i].0;

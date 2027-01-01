@@ -12,7 +12,7 @@ use crate::glob::{
 pub struct WalkOptions {
     pub hidden: bool,
     pub no_ignore: bool,
-    pub globs: Vec<String>,
+    pub globs: Vec<(String, bool)>,
     pub types: Vec<String>,
     pub anti_types: Vec<String>,
     pub threads: usize,
@@ -40,6 +40,7 @@ struct IgnoreEntry {
 }
 
 struct WalkGlob {
+    insensitive: bool,
     negated: bool,
     has_slash: bool,
     compiled: CompiledGlob,
@@ -187,9 +188,9 @@ fn join_display(prefix: &str, rel: &str) -> String {
     s
 }
 
-fn compile_walk_globs(globs: &[String]) -> Vec<WalkGlob> {
+fn compile_walk_globs(globs: &[(String, bool)]) -> Vec<WalkGlob> {
     let mut out: Vec<WalkGlob> = Vec::new();
-    for raw in globs {
+    for (raw, insensitive) in globs {
         let mut s: &str = raw;
         let mut negated = false;
         if s.starts_with("\\!") {
@@ -202,8 +203,12 @@ fn compile_walk_globs(globs: &[String]) -> Vec<WalkGlob> {
             s = &s[2..];
         }
         let has_slash = s.contains('/');
+        if s.starts_with('/') {
+            s = &s[1..];
+        }
         let compiled = compile_glob(s);
         out.push(WalkGlob {
+            insensitive: *insensitive,
             negated,
             has_slash,
             compiled,
@@ -217,9 +222,10 @@ fn globs_allow(
     rel_path: &str,
     basename: &str,
     globs: &[WalkGlob],
+    ignored: bool,
 ) -> bool {
     if globs.is_empty() {
-        return true;
+        return !ignored;
     }
     let display_cand = strip_dot_slash(display_path);
     let rel_cand = strip_dot_slash(rel_path);
@@ -227,9 +233,9 @@ fn globs_allow(
     let mut included = false;
     for g in globs {
         let matched = if g.has_slash {
-            g.compiled.matches(display_cand, false) || g.compiled.matches(rel_cand, false)
+            g.compiled.matches(display_cand, g.insensitive) || g.compiled.matches(rel_cand, g.insensitive)
         } else {
-            g.compiled.matches(basename, false)
+            g.compiled.matches(basename, g.insensitive)
         };
         if matched {
             if g.negated {
@@ -244,7 +250,7 @@ fn globs_allow(
     if has_include {
         included
     } else {
-        true
+        !ignored
     }
 }
 
@@ -777,7 +783,8 @@ fn process_task<F>(
         if is_dir && name == ".git" {
             continue;
         }
-        if !opts.hidden && name.starts_with('.') {
+        let hidden = !opts.hidden && name.starts_with('.');
+        if hidden && is_dir {
             continue;
         }
         let mut rel_path = String::with_capacity(rel_dir.len() + 1 + name.len());
@@ -824,9 +831,6 @@ fn process_task<F>(
                 Some(i) => !ruleset.rules[i].rule.negated,
                 None => false,
             };
-            if ignored {
-                continue;
-            }
             if !types_allow(name, opts) {
                 continue;
             }
@@ -837,7 +841,7 @@ fn process_task<F>(
                 display_owned = join_display(&display_prefix, &rel_path);
                 &display_owned
             };
-            if !globs_allow(display_path, &rel_path, name, walk_globs) {
+            if !globs_allow(display_path, &rel_path, name, walk_globs, ignored || hidden) {
                 continue;
             }
             if collect {
@@ -911,7 +915,7 @@ fn explicit_file_allowed(path: &str, walk_globs: &[WalkGlob], opts: &WalkOptions
     }
     let base = basename_of(path);
     let norm = strip_dot_slash(path);
-    globs_allow(norm, norm, base, walk_globs)
+    globs_allow(norm, norm, base, walk_globs, false)
 }
 
 fn add_explicit_file<F>(

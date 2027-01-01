@@ -25,7 +25,7 @@ pub struct Config {
     pub binary: bool,
     pub types: Vec<String>,
     pub anti_types: Vec<String>,
-    pub globs: Vec<String>,
+    pub globs: Vec<(String, bool)>,
     pub fixed: bool,
     pub invert: bool,
     pub count: bool,
@@ -112,7 +112,7 @@ pub fn parse_args(args: &[String]) -> Result<Config, String> {
     let mut text_flag = false;
     let mut types: Vec<String> = Vec::new();
     let mut anti_types: Vec<String> = Vec::new();
-    let mut globs: Vec<String> = Vec::new();
+    let mut globs: Vec<(String, bool)> = Vec::new();
     let mut fixed = false;
     let mut invert = false;
     let mut count = false;
@@ -207,7 +207,7 @@ pub fn parse_args(args: &[String]) -> Result<Config, String> {
                 }
                 "--glob" | "--iglob" => {
                     let value = take_value(inline, args, &mut i, name)?;
-                    globs.push(value);
+                    globs.push((value, name == "--iglob"));
                 }
                 "--regexp" => {
                     let value = take_value(inline, args, &mut i, name)?;
@@ -307,7 +307,7 @@ pub fn parse_args(args: &[String]) -> Result<Config, String> {
                         }
                         b't' => types.push(value),
                         b'T' => anti_types.push(value),
-                        b'g' => globs.push(value),
+                        b'g' => globs.push((value, false)),
                         b'm' => max_count = Some(parse_usize(&value, "-m")?),
                         b'r' => replace = Some(value),
                         b'A' => after = parse_usize(&value, "-A")?,
@@ -328,6 +328,17 @@ pub fn parse_args(args: &[String]) -> Result<Config, String> {
         i += 1;
     }
 
+    if count && only_matching {
+        count = false;
+        count_matches = true;
+    }
+    for names in [&types, &anti_types] {
+        for name in names {
+            if crate::glob::type_matches(name, "").is_none() {
+                return Err(format!("unrecognized file type: {}", name));
+            }
+        }
+    }
     if threads == 0 {
         threads = match std::thread::available_parallelism() {
             Ok(n) => n.get(),

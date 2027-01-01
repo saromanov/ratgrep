@@ -1,3 +1,9 @@
+// Unicode 17.0.0 tables, verified against https://www.unicode.org/Public/17.0.0/ucd/
+// DerivedCoreProperties.txt: Alphabetic. DerivedGeneralCategory.txt (extracted/):
+// L, Lu, Ll, N, Nd, M and Pc. PropList.txt: White_Space and Join_Control.
+// Scripts.txt: Greek, Cyrillic and Latin. CaseFolding.txt: simple equivalence
+// classes (C and S), represented here by a common code point per class.
+// WORD = Alphabetic | M | Nd | Pc | Join_Control. See tests/unicode_word.py.
 
 pub const INVALID: u32 = 0x110000;
 
